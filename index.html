@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fangbuch — Fischarten in Deutschland</title>
+<meta name="color-scheme" content="dark">
+<style>html,body{background:#0B1817;color:#F2EEE4;margin:0}</style>
+<!-- keine externen Schriften: rendert sofort -->
+<style>
+:root{
+  --abyss:#0B1817;
+  --river:#132C27;
+  --shelf:#1B3B34;
+  --line:#2C5148;
+  --shallow:#9FC9BB;
+  --brass:#E0B268;
+  --paper:#F2EEE4;
+  --alarm:#E08A63;
+  --r:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--abyss);color:var(--paper);
+  font-family:-apple-system,system-ui,sans-serif;font-size:16px;line-height:1.5;
+  padding-bottom:env(safe-area-inset-bottom)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px 64px}
+
+header{position:relative;overflow:hidden;border-radius:0 0 var(--r) var(--r);
+  background:var(--river);margin:0 -16px 20px;padding:26px 20px 22px}
+#waterFill{position:absolute;left:0;right:0;bottom:0;height:0%;
+  background:linear-gradient(180deg,rgba(159,201,187,.26),rgba(159,201,187,.10));
+  transition:height 1.1s cubic-bezier(.4,0,.2,1)}
+header>*{position:relative}
+.eyebrow{font-family:ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--shallow)}
+h1{font-family:Georgia,'Times New Roman',serif;font-weight:600;font-size:clamp(30px,8vw,46px);
+  line-height:1.02;letter-spacing:-.02em;margin:6px 0 12px}
+h1 em{font-style:italic;color:var(--brass)}
+.tally{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.tally b{font-family:ui-monospace,Menlo,monospace;font-size:28px;font-weight:600;color:var(--brass)}
+.tally span{font-size:14px;color:var(--shallow)}
+
+.tools{display:flex;flex-direction:column;gap:10px;margin-bottom:18px}
+input,textarea,select{width:100%;background:#0F2320;border:1px solid var(--line);
+  color:var(--paper);border-radius:10px;padding:12px 13px;font:inherit;font-size:16px}
+input::placeholder{color:#7FA396}
+input:focus,textarea:focus,button:focus-visible,.card:focus-visible{
+  outline:2px solid var(--brass);outline-offset:2px}
+.chips{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+.chip{white-space:nowrap;background:transparent;border:1px solid var(--line);color:var(--shallow);
+  border-radius:999px;padding:7px 13px;font-size:13px;font-family:ui-monospace,Menlo,monospace;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--brass);border-color:var(--brass);color:#0B1817;font-weight:600}
+
+/* ---------- Karten mit Gruppenfarbe ---------- */
+.grid{display:grid;gap:11px;grid-template-columns:repeat(auto-fill,minmax(165px,1fr))}
+.card{position:relative;text-align:left;background:var(--river);
+  border:1px solid #24423A;border-left:4px solid var(--c);
+  border-radius:var(--r);padding:13px 13px 11px;cursor:pointer;color:inherit;font:inherit;
+  display:flex;flex-direction:column;gap:3px;min-height:128px;
+  transition:border-color .15s,transform .15s,background .15s}
+.card:hover{transform:translateY(-2px);border-color:var(--c)}
+.card.done{background:linear-gradient(180deg,var(--shelf),var(--river))}
+.card .nm{font-family:Georgia,'Times New Roman',serif;font-size:18px;line-height:1.15;font-weight:600;
+  color:var(--paper);padding-right:2px}
+.card .lt{font-style:italic;font-size:12px;color:var(--shallow)}
+.card .grp{font-family:ui-monospace,Menlo,monospace;font-size:9.5px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--c);margin-bottom:2px}
+.thumb{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:8px;margin:7px 0 2px}
+.foot{margin-top:auto;padding-top:8px;display:flex;align-items:flex-end;
+  justify-content:space-between;gap:6px}
+.mt{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--shallow);line-height:1.3}
+.card.done .mt{color:var(--brass);font-weight:600}
+.badge{font-family:ui-monospace,Menlo,monospace;font-size:9px;letter-spacing:.08em;
+  text-transform:uppercase;padding:3px 6px;border-radius:5px;white-space:nowrap;
+  background:rgba(224,138,99,.16);color:var(--alarm);border:1px solid rgba(224,138,99,.35)}
+.badge.tox{background:rgba(224,138,99,.3);color:#FFD4BF}
+.count{position:absolute;top:11px;right:11px;font-family:ui-monospace,Menlo,monospace;
+  font-size:11px;font-weight:600;background:var(--brass);color:#0B1817;
+  border-radius:999px;min-width:22px;height:22px;display:grid;place-items:center;padding:0 6px}
+.empty{grid-column:1/-1;padding:40px 10px;text-align:center;color:var(--shallow)}
+
+/* ---------- Detailkarte ---------- */
+dialog{border:none;padding:0;background:transparent;margin:0;
+  position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:min(580px,calc(100vw - 24px));max-width:none;max-height:92vh}
+dialog::backdrop{background:rgba(5,13,12,.82)}
+.sheet{background:#112824;border:1px solid var(--line);border-top:5px solid var(--c);
+  border-radius:18px;padding:22px 20px;max-height:90vh;overflow:auto}
+.sheet .grp{font-family:ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--c)}
+.sheet h2{font-family:Georgia,'Times New Roman',serif;font-size:29px;font-weight:600;line-height:1.1;
+  margin:5px 0 3px;color:var(--paper)}
+.sheet .lat{font-style:italic;color:var(--shallow);font-size:15px;margin-bottom:18px}
+.ref{border:1px solid #234840;background:#0F2320;border-radius:13px;
+  overflow:hidden;margin-bottom:18px}
+.ref img{width:100%;display:block;aspect-ratio:16/10;object-fit:cover;background:#0B1817}
+.ref figcaption{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;letter-spacing:.06em;
+  color:var(--shallow);padding:8px 11px}
+.ref figcaption a{color:var(--brass)}
+.ref .ld{padding:26px 14px;text-align:center;color:var(--shallow);font-size:13.5px}
+.facts{list-style:none;display:grid;gap:14px;margin:0 0 18px;
+  border-top:1px solid var(--line);padding-top:16px}
+.facts li{display:block}
+.facts b{display:block;font-family:ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--shallow);font-weight:400;margin-bottom:3px}
+.facts span{display:block;font-size:16px;line-height:1.45;color:var(--paper)}
+.warn{background:rgba(224,138,99,.13);border-left:3px solid var(--alarm);
+  padding:11px 13px;border-radius:0 8px 8px 0;font-size:15px;line-height:1.45;
+  margin-bottom:20px;color:#FFDCCB}
+.sec{font-family:ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--shallow);border-top:1px solid var(--line);
+  padding-top:16px;margin-bottom:12px}
+
+/* Fangliste */
+.catch{background:#0F2320;border:1px solid #234840;border-radius:12px;
+  padding:12px;margin-bottom:10px}
+.catch .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.catch .size{font-family:ui-monospace,Menlo,monospace;font-size:17px;font-weight:600;color:var(--brass)}
+.catch .when{font-size:13px;color:var(--shallow);white-space:nowrap}
+.catch .where{font-size:14.5px;margin-top:4px;color:var(--paper)}
+.catch .nte{font-size:14px;margin-top:5px;color:var(--shallow);line-height:1.4}
+.catch img{width:100%;border-radius:9px;margin-top:9px;display:block}
+.catch .acts{display:flex;gap:14px;margin-top:10px}
+.catch .acts button{background:none;border:none;color:var(--shallow);font:inherit;
+  font-size:13.5px;text-decoration:underline;cursor:pointer;padding:4px 0}
+.catch .acts button.rm{color:var(--alarm)}
+
+.row{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+label{display:block;font-family:ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--shallow);margin:0 0 6px}
+.field{margin-bottom:13px}
+.btns{display:flex;gap:9px;margin-top:18px;flex-wrap:wrap}
+button.primary,button.ghost,button.wide{border-radius:10px;padding:13px 18px;font:inherit;
+  font-weight:700;cursor:pointer;border:1px solid transparent;font-size:15px}
+button.primary{background:var(--brass);color:#0B1817}
+button.ghost{background:transparent;border-color:var(--line);color:var(--paper)}
+button.wide{width:100%;background:transparent;border:1px dashed var(--line);color:var(--brass)}
+#preview{width:100%;border-radius:10px;margin-top:9px;display:none}
+.hint{font-size:12.5px;color:var(--shallow);margin-top:5px}
+footer{margin-top:28px;border-top:1px solid #24423A;padding-top:16px;
+  font-size:13px;color:var(--shallow)}
+footer .btns{margin-top:12px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;background:var(--brass);
+  color:#0B1817;padding:11px 18px;border-radius:999px;font-weight:700;font-size:14px;
+  opacity:0;pointer-events:none;transition:opacity .25s;z-index:99}
+.toast.show{opacity:1}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+@media print{
+  body{background:#fff;color:#111}
+  .tools,footer,.toast,#waterFill,.card .lt,.card .grp,.count{display:none!important}
+  header{background:#fff;color:#111;border-bottom:2px solid #111;border-radius:0;margin:0 0 12px}
+  .eyebrow,.tally span{color:#555}h1 em,.tally b{color:#111}
+  .grid{grid-template-columns:repeat(2,1fr);gap:6px}
+  .card{background:#fff;border:1px solid #999;border-left:3px solid #333;min-height:58px}
+  .card .nm{font-size:14px}.mt{color:#333}.badge{color:#333;border-color:#999;background:none}
+  .thumb{display:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div id="waterFill"></div>
+  <p class="eyebrow">Artenliste Deutschland</p>
+  <h1>Fang<em>buch</em></h1>
+  <div class="tally"><b id="count">0/0</b><span id="pct">Noch kein Fisch eingetragen</span></div>
+</header>
+
+<div class="tools">
+  <input type="search" id="q" placeholder="Art suchen — z. B. Zander, Butt, Salmo …" aria-label="Art suchen">
+  <div class="chips" id="chips"></div>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<footer>
+  <p>Mindestmaße, Schonzeiten und Fangverbote sind Ländersache und ändern sich — die Angaben hier sind Orientierung, verbindlich ist die Fischereiverordnung deines Bundeslandes bzw. die Gewässerordnung des Vereins. Geschützte Arten sofort schonend zurücksetzen.</p>
+  <p id="modeNote"></p>
+  <div class="btns">
+    <button class="ghost" onclick="window.print()">Drucken / als PDF sichern</button>
+    <button class="ghost" id="exportBtn">Daten sichern (.json)</button>
+  </div>
+</footer>
+</div>
+
+<dialog id="dlg"><div class="sheet" id="sheet"></div></dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+const COLORS={"Raubfisch":"#E0764A","Salmoniden":"#7ABFA8","Friedfisch":"#E0B268",
+"Kleinfische":"#A8C46A","Neozoen":"#B58ED0","Meeresfische":"#63A6DC"};
+
+const FISH=[
+{id:"hecht",n:"Hecht",l:"Esox lucius",k:"Raubfisch",g:"60–100 cm",h:"Kraut- und Schilfkanten stehender oder langsam fließender Gewässer",m:"Entenschnabel-Maul, gelbe Flecken auf grünen Flanken, Rückenflosse weit hinten",t:"Gummifisch, Blinker, Köderfisch an der Kante — Herbst ist Hechtzeit",s:"Schonzeit meist Feb–April, Mindestmaß je nach Land 45–60 cm"},
+{id:"zander",n:"Zander",l:"Sander lucioperca",k:"Raubfisch",g:"45–80 cm",h:"Tiefe, trübe Flüsse und Seen mit hartem Grund",m:"Glasige Augen, Fangzähne, gepunktete Rückenflosse",t:"Gummifisch im Faulenzer-Stil am Grund, Dämmerung und Nacht",s:"Frühjahrs-Schonzeit, Mindestmaß meist 40–50 cm"},
+{id:"barsch",n:"Flussbarsch",l:"Perca fluviatilis",k:"Raubfisch",g:"15–35 cm",h:"Fast jedes Gewässer, im Schwarm an Strukturen",m:"Querstreifen, stachelige erste Rückenflosse, rote Bauchflossen",t:"Kleiner Gummifisch, Spinner oder Wurm — findest du einen, findest du zehn",s:"Meist ganzjährig frei, Vorsicht mit den Stacheln"},
+{id:"wels",n:"Wels / Waller",l:"Silurus glanis",k:"Raubfisch",g:"100–200+ cm",h:"Tiefe Löcher großer Flüsse und Seen, nachtaktiv",m:"Sechs Barteln, breites Maul, schuppenlos",t:"Tauwurmbündel, Köderfisch oder Klopfen in Sommernächten — kräftiges Gerät",s:"Meist keine Schonzeit; Handling nur mit Handschuhen"},
+{id:"aal",n:"Aal",l:"Anguilla anguilla",k:"Raubfisch",g:"50–90 cm",h:"Grundnah in Flüssen, Seen und Brackwasser — nachtaktiv",m:"Schlangenförmig, durchgehender Flossensaum",t:"Tauwurm auf Grund, warme Sommernächte nach Gewitter",s:"Bestand kritisch gefährdet — vielerorts Schonzeiten und Fangbeschränkungen"},
+{id:"rapfen",n:"Rapfen",l:"Leuciscus aspius",k:"Raubfisch",g:"40–70 cm",h:"Strömung, Buhnenköpfe, Wehre — jagt an der Oberfläche",m:"Karpfenartig gebaut, aber Raubfisch mit vorstehendem Unterkiefer",t:"Kleiner schwerer Blinker weit geworfen, schnell eingeholt",s:"Mindestmaß meist 40 cm"},
+{id:"quappe",n:"Quappe / Rutte",l:"Lota lota",k:"Raubfisch",g:"30–55 cm",h:"Kühle Flüsse und Seen, tagsüber unter Steinen",m:"Einziger Süßwasser-Dorsch: eine Kinnbartel, marmorierte Haut",t:"Grundmontage mit Fischfetzen in kalten Winternächten — laicht unter Eis",s:"In vielen Ländern geschützt oder mit Winterschonzeit"},
+
+{id:"bachforelle",n:"Bachforelle",l:"Salmo trutta fario",k:"Salmoniden",g:"20–40 cm",h:"Kühle, sauerstoffreiche Bäche, Standplatz hinter Steinen",m:"Rote Punkte mit hellem Hof, Fettflosse",t:"Trockenfliege, Nymphe oder kleiner Spinner — stromauf anwerfen",s:"Schonzeit meist Okt–Feb, Mindestmaß ca. 25 cm"},
+{id:"regenbogenforelle",n:"Regenbogenforelle",l:"Oncorhynchus mykiss",k:"Salmoniden",g:"25–45 cm",h:"Besatzgewässer, Forellenteiche, viele Flüsse",m:"Schwarz punktiert bis in die Schwanzflosse, rosa Längsband",t:"Sbirolino, Spinner, Bienenmade — der klassische Einsteigerfisch",s:"Meist ohne Schonzeit (Neozoon aus Nordamerika)"},
+{id:"seeforelle",n:"Seeforelle",l:"Salmo trutta lacustris",k:"Salmoniden",g:"40–80 cm",h:"Tiefe Voralpen- und Alpenseen",m:"Silbrig mit dunklen X-Flecken",t:"Schleppfischerei mit Wobbler in Ufernähe, Frühjahr",s:"Lange Schonzeiten, hohe Mindestmaße"},
+{id:"meerforelle",n:"Meerforelle",l:"Salmo trutta trutta",k:"Salmoniden",g:"45–70 cm",h:"Ostseeküste, Flussmündungen, steigt zum Laichen auf",m:"Blank silbrig, kräftiger Schwanzstiel",t:"Küstenwobbler und Blinker vom Watstiefel aus, Frühjahr und Herbst",s:"Gefärbte Fische streng geschont, Mindestmaß meist 40–45 cm"},
+{id:"bachsaibling",n:"Bachsaibling",l:"Salvelinus fontinalis",k:"Salmoniden",g:"20–35 cm",h:"Kalte, saubere Bäche und Bergseen",m:"Weiß gesäumte Brust- und Bauchflossen, marmorierter Rücken",t:"Kleine Nymphe im klaren Wasser, sehr sichtscheu",s:"Eingebürgert aus Nordamerika"},
+{id:"seesaibling",n:"Seesaibling",l:"Salvelinus umbla",k:"Salmoniden",g:"25–45 cm",h:"Tiefes, kaltes Wasser der Alpenseen",m:"Roter Bauch zur Laichzeit, helle Punkte",t:"Tiefes Schleppen im Sommer — Winterlaicher",s:"Regional geschützt"},
+{id:"aesche",n:"Äsche",l:"Thymallus thymallus",k:"Salmoniden",g:"25–40 cm",h:"Klare, kiesige Fließstrecken (Äschenregion)",m:"Große segelartige Rückenflosse, kleiner Kopf",t:"Trockenfliege oder Nymphe am feinen Vorfach",s:"Vielerorts ganzjährig geschont — Bestände stark rückläufig"},
+{id:"lachs",n:"Lachs",l:"Salmo salar",k:"Salmoniden",g:"60–100 cm",h:"Wanderfisch, Wiederansiedlung in Rhein, Elbe, Weser",m:"Schlanker Schwanzstiel, Punkte oberhalb der Seitenlinie",t:"Kaum gezielt befischbar — Beifang schonend zurücksetzen",s:"In Deutschland fast überall ganzjährig geschützt"},
+{id:"huchen",n:"Huchen",l:"Hucho hucho",k:"Salmoniden",g:"70–120 cm",h:"Donau-Einzugsgebiet, tiefe Gumpen",m:"Kupferfarben, walzenförmig — der „Donaulachs“",t:"Nur mit Sondererlaubnis, kurze Saison im Winter",s:"Streng geschützt, stark gefährdet"},
+{id:"renke",n:"Renke / Maräne",l:"Coregonus spp.",k:"Salmoniden",g:"25–45 cm",h:"Freiwasser tiefer, kalter Seen",m:"Silbrig, kleines Maul, Fettflosse",t:"Hegene mit Nymphen senkrecht im Freiwasser, Echolot hilft",s:"Schonzeit im Winter (Laichzeit)"},
+
+{id:"karpfen",n:"Karpfen",l:"Cyprinus carpio",k:"Friedfisch",g:"40–80 cm",h:"Warme, nährstoffreiche Seen, Kanäle, langsame Flüsse",m:"Vier Barteln; Schuppen-, Spiegel- und Lederkarpfen",t:"Boilie oder Mais am Haar, vorher anfüttern — Dämmerung",s:"Mindestmaß regional ab 35 cm, oft Vorgaben zum schonenden Handling"},
+{id:"schleie",n:"Schleie",l:"Tinca tinca",k:"Friedfisch",g:"25–45 cm",h:"Krautige Flachwasserzonen, schlammiger Grund",m:"Dunkelgrün, sehr schleimig, kleine rote Augen",t:"Made oder Mais direkt an der Krautkante, frühmorgens — auf Blasen achten",s:"Mindestmaß meist 25 cm"},
+{id:"brachse",n:"Brachse / Blei",l:"Abramis brama",k:"Friedfisch",g:"35–60 cm",h:"Tiefere ruhige Bereiche, gründelt im Schwarm",m:"Hochrückig, seitlich stark abgeflacht, Rüsselmaul",t:"Futterkorb mit Made oder Wurm, Feederrute",s:"Meist ohne Schonzeit"},
+{id:"guester",n:"Güster",l:"Blicca bjoerkna",k:"Friedfisch",g:"15–30 cm",h:"Wie Brachse, oft gemeinsam",m:"Größere Augen als Brachse, rötlicher Ansatz der Brustflossen",t:"Feine Posenmontage mit Made",s:"—"},
+{id:"rotauge",n:"Rotauge / Plötze",l:"Rutilus rutilus",k:"Friedfisch",g:"15–30 cm",h:"Praktisch überall",m:"Rote Iris, Rückenflosse über dem Bauchflossenansatz",t:"Made oder Brotflocke an leichter Pose",s:"—"},
+{id:"rotfeder",n:"Rotfeder",l:"Scardinius erythrophthalmus",k:"Friedfisch",g:"15–30 cm",h:"Oberflächennah zwischen Seerosen",m:"Oberständiges Maul, knallorange Flossen",t:"Brotflocke ohne Blei an der Oberfläche",s:"—"},
+{id:"doebel",n:"Döbel / Aitel",l:"Squalius cephalus",k:"Friedfisch",g:"30–50 cm",h:"Strömende Flüsse, unter überhängenden Bäumen",m:"Dicker runder Kopf, große Schuppen mit dunklem Rand",t:"Kirsche, Käse, Brot oder Insekt treiben lassen — extrem scheu, gedeckt anpirschen",s:"Mindestmaß regional 30 cm"},
+{id:"aland",n:"Aland / Nerfling",l:"Leuciscus idus",k:"Friedfisch",g:"30–50 cm",h:"Größere Flüsse und Seen, im Schwarm",m:"Gedrungener als der Döbel, rötliche Bauch- und Afterflossen",t:"Kleine Köder an der Oberfläche oder Made am Grund",s:"—"},
+{id:"hasel",n:"Hasel",l:"Leuciscus leuciscus",k:"Friedfisch",g:"15–25 cm",h:"Klare, schnell fließende Bäche",m:"Schlank, kleines unterständiges Maul, silbrig",t:"Feinste Montage in der Strömung",s:"—"},
+{id:"barbe",n:"Barbe",l:"Barbus barbus",k:"Friedfisch",g:"40–70 cm",h:"Kiesige Strömungsstrecken (Barbenregion)",m:"Vier Barteln, unterständiges Maul, torpedoförmig",t:"Käse oder Wurm am Grund in der Strömung — enorme Kraft",s:"Der Rogen ist giftig! Regional Schonzeit im Frühjahr"},
+{id:"nase",n:"Nase",l:"Chondrostoma nasus",k:"Friedfisch",g:"25–40 cm",h:"Strömende Flüsse mit Steingrund",m:"Vorspringende Schnauze, schneidendes Unterlippenhorn — weidet Algen ab",t:"Kleiner Köder direkt am Grund",s:"Stark gefährdet, vielerorts geschont"},
+{id:"zaehrte",n:"Zährte",l:"Vimba vimba",k:"Friedfisch",g:"25–35 cm",h:"Größere Flüsse, wandert zum Laichen",m:"Rüsselartige Schnauze, dunkler Rücken",t:"Wurm am Grund",s:"Regional geschützt"},
+{id:"zope",n:"Zope",l:"Ballerus ballerus",k:"Friedfisch",g:"20–35 cm",h:"Freiwasser großer Flüsse und Seen",m:"Sehr lange Afterflosse, oberständiges Maul",t:"Made im Mittelwasser",s:"—"},
+{id:"ukelei",n:"Ukelei / Laube",l:"Alburnus alburnus",k:"Friedfisch",g:"10–15 cm",h:"Oberflächenschwärme in fast jedem größeren Gewässer",m:"Schlank, stark silbrig glänzend",t:"Winzige Made knapp unter der Oberfläche — klassischer Köderfisch",s:"—"},
+{id:"schneider",n:"Schneider",l:"Alburnoides bipunctatus",k:"Friedfisch",g:"8–12 cm",h:"Klare Fließgewässer",m:"Doppelte Punktreihe entlang der Seitenlinie",t:"Beifang beim Stippen",s:"Regional geschützt"},
+{id:"karausche",n:"Karausche",l:"Carassius carassius",k:"Friedfisch",g:"15–30 cm",h:"Verkrautete Tümpel, überlebt sauerstoffarmes Wasser",m:"Hochrückig, keine Barteln, abgerundete Rückenflosse",t:"Made oder Mais im Flachwasser",s:"Rückläufig, wird vom Giebel verdrängt"},
+{id:"giebel",n:"Giebel",l:"Carassius gibelio",k:"Friedfisch",g:"15–30 cm",h:"Stehende und langsame Gewässer, sehr anpassungsfähig",m:"Wie Karausche, aber gerade eingebuchtete Rückenflosse und graues Bauchfell",t:"Beifang beim Friedfischangeln",s:"Eingewandert, verdrängt die Karausche"},
+{id:"graskarpfen",n:"Graskarpfen",l:"Ctenopharyngodon idella",k:"Friedfisch",g:"50–90 cm",h:"Besatz zur Krautkontrolle in Seen und Kanälen",m:"Walzenförmig, große Schuppen, keine Barteln",t:"Grasbüschel oder Mais an der Oberfläche",s:"Besatzfisch aus Asien"},
+{id:"silberkarpfen",n:"Silberkarpfen",l:"Hypophthalmichthys molitrix",k:"Friedfisch",g:"50–90 cm",h:"Große Seen, filtert Plankton im Freiwasser",m:"Sehr kleine Schuppen, tief sitzende Augen",t:"Kaum mit Köder zu fangen, springt bei Störung",s:"Besatzfisch"},
+{id:"marmorkarpfen",n:"Marmorkarpfen",l:"Hypophthalmichthys nobilis",k:"Friedfisch",g:"50–90 cm",h:"Wie Silberkarpfen",m:"Marmorierte Flanken, sehr großer Kopf",t:"Selten gezielter Fang",s:"Besatzfisch"},
+
+{id:"gruendling",n:"Gründling",l:"Gobio gobio",k:"Kleinfische",g:"8–14 cm",h:"Sandiger und kiesiger Grund in Bächen und Seen",m:"Zwei Barteln, dunkle Flecken entlang der Flanke",t:"Kleinster Haken mit Madenstück am Grund",s:"—"},
+{id:"bitterling",n:"Bitterling",l:"Rhodeus amarus",k:"Kleinfische",g:"5–8 cm",h:"Pflanzenreiche Flachgewässer mit Muschelbestand",m:"Hochrückig, blaugrüner Längsstreifen im hinteren Körperteil",t:"Legt seine Eier in lebende Muscheln ab",s:"Streng geschützt — sofort zurücksetzen"},
+{id:"moderlieschen",n:"Moderlieschen",l:"Leucaspius delineatus",k:"Kleinfische",g:"5–8 cm",h:"Kleine stehende Gewässer und Gräben",m:"Zart, glasig durchscheinend, unvollständige Seitenlinie",t:"Reiner Beobachtungsfisch",s:"Geschützt"},
+{id:"elritze",n:"Elritze",l:"Phoxinus phoxinus",k:"Kleinfische",g:"6–10 cm",h:"Klare, kühle Bäche im Schwarm",m:"Marmoriertes Muster, Männchen zur Laichzeit rot",t:"Zeigerart für sauberes Wasser",s:"Geschützt"},
+{id:"steinbeisser",n:"Steinbeißer",l:"Cobitis taenia",k:"Kleinfische",g:"8–12 cm",h:"Sandgrund, gräbt sich ein",m:"Wurmförmig, Punktreihen, aufrichtbarer Dorn unter dem Auge",t:"Nachtaktiv, kaum zu beangeln",s:"Streng geschützt"},
+{id:"schlammpeitzger",n:"Schlammpeitzger",l:"Misgurnus fossilis",k:"Kleinfische",g:"15–25 cm",h:"Schlammige Gräben und Altarme",m:"Zehn Barteln, aalförmig — der „Wetterfisch“",t:"Reagiert sichtbar auf Luftdruckwechsel",s:"Streng geschützt"},
+{id:"schmerle",n:"Bartgrundel / Schmerle",l:"Barbatula barbatula",k:"Kleinfische",g:"8–12 cm",h:"Unter Steinen in klaren Bächen",m:"Sechs Barteln, marmoriert, kein Augendorn",t:"Nachtaktiv",s:"Regional geschützt"},
+{id:"groppe",n:"Groppe / Mühlkoppe",l:"Cottus gobio",k:"Kleinfische",g:"8–15 cm",h:"Steinige Bachsohle",m:"Großer breiter Kopf, keine Schwimmblase — hüpft über den Grund",t:"Zeigerart für intakte Bäche",s:"Streng geschützt (FFH-Art)"},
+{id:"stichling",n:"Dreistachliger Stichling",l:"Gasterosteus aculeatus",k:"Kleinfische",g:"4–8 cm",h:"Gräben, Seen, Brackwasser",m:"Drei Rückenstacheln, Männchen mit rotem Bauch",t:"Baut ein Nest und bewacht die Brut",s:"—"},
+{id:"bachneunauge",n:"Bachneunauge",l:"Lampetra planeri",k:"Kleinfische",g:"12–18 cm",h:"Sandbänke sauberer Bäche",m:"Kein echter Fisch: Rundmaul ohne Kiefer, sieben Kiemenöffnungen",t:"Die Larven leben jahrelang im Sediment",s:"Streng geschützt"},
+
+{id:"sonnenbarsch",n:"Sonnenbarsch",l:"Lepomis gibbosus",k:"Neozoen",g:"8–15 cm",h:"Warme Flachwasserzonen, Baggerseen",m:"Bunt schillernd, roter Fleck am Kiemendeckel",t:"Beißt auf alles — in vielen Ländern nicht zurückzusetzen",s:"Invasiv, aus Nordamerika"},
+{id:"blaubandbaerbling",n:"Blaubandbärbling",l:"Pseudorasbora parva",k:"Neozoen",g:"5–8 cm",h:"Stehende Gewässer, oft massenhaft",m:"Dunkles Längsband, oberständiges Maul",t:"Überträgt Krankheiten auf heimische Arten",s:"Invasiv, aus Ostasien"},
+{id:"zwergwels",n:"Zwergwels",l:"Ameiurus nebulosus",k:"Neozoen",g:"15–25 cm",h:"Warme, verkrautete Stillgewässer",m:"Acht Barteln, Fettflosse, kräftige Stachelstrahlen",t:"Beim Abhaken vorsichtig — Stiche sind schmerzhaft",s:"Invasiv, aus Nordamerika"},
+{id:"grundel",n:"Schwarzmundgrundel",l:"Neogobius melanostomus",k:"Neozoen",g:"10–18 cm",h:"Steinpackungen in Rhein, Donau, Elbe und Ostsee",m:"Verwachsene Bauchflossen als Saugscheibe, schwarzer Fleck",t:"Hervorragender Köderfisch, plündert aber fremden Laich",s:"Invasiv, aus dem Schwarzmeerraum"},
+{id:"sterlet",n:"Sterlet",l:"Acipenser ruthenus",k:"Neozoen",g:"40–70 cm",h:"Donau, Besatz in einigen Seen",m:"Knochenschilde, unterständiges Rüsselmaul mit Barteln",t:"Wiederansiedlungsprojekte laufen",s:"Wildbestände geschützt"},
+
+{id:"dorsch",n:"Dorsch / Kabeljau",l:"Gadus morhua",k:"Meeresfische",g:"40–80 cm",h:"Ostsee und Nordsee, Riffe und Wracks",m:"Kinnbartel, helle geschwungene Seitenlinie",t:"Pilker oder Gummifisch vom Kutter, Herbst und Winter",s:"Streng regulierte Fangmengen — aktuelle Baglimits prüfen"},
+{id:"wittling",n:"Wittling",l:"Merlangius merlangus",k:"Meeresfische",g:"25–40 cm",h:"Sandiger Grund der Nord- und Ostsee",m:"Keine Bartel, schwarzer Fleck am Brustflossenansatz",t:"Beifang beim Dorschangeln, sehr weiches Fleisch",s:"—"},
+{id:"koehler",n:"Köhler / Seelachs",l:"Pollachius virens",k:"Meeresfische",g:"40–80 cm",h:"Nordsee-Wracks und Norwegen — im Schwarm im Mittelwasser",m:"Dunkler Rücken, gerade helle Seitenlinie",t:"Pilker im Mittelwasser, kämpft brutal",s:"—"},
+{id:"pollack",n:"Pollack",l:"Pollachius pollachius",k:"Meeresfische",g:"40–70 cm",h:"Felsküsten und Wracks der Nordsee",m:"Vorstehender Unterkiefer, geschwungene Seitenlinie",t:"Gummifisch dicht am Riff",s:"—"},
+{id:"leng",n:"Leng",l:"Molva molva",k:"Meeresfische",g:"70–120 cm",h:"Tiefe Wracks, Norwegen und nördliche Nordsee",m:"Langgestreckt, Kinnbartel, lange Flossensäume",t:"Schwerer Pilker mit Beifänger direkt am Wrack",s:"—"},
+{id:"hering",n:"Hering",l:"Clupea harengus",k:"Meeresfische",g:"20–30 cm",h:"Küstennah im Schwarm, im Frühjahr in Häfen und Förden",m:"Silbrig, gekielter Bauch, leicht abfallende Schuppen",t:"Heringsvorfach mit fünf Haken von der Mole",s:"—"},
+{id:"makrele",n:"Makrele",l:"Scomber scombrus",k:"Meeresfische",g:"30–45 cm",h:"Nordsee im Sommer, Oberflächenschwärme",m:"Wellenmuster auf dem Rücken, Flösselchen vor der Schwanzflosse",t:"Paternoster mit Federn, treibend über dem Schwarm",s:"—"},
+{id:"hornhecht",n:"Hornhecht",l:"Belone belone",k:"Meeresfische",g:"50–80 cm",h:"Ostseeküste, kommt im Mai in Massen",m:"Langer Schnabel, grüne Gräten (harmlos)",t:"Wollfaden oder kleiner Blinker von der Küste, Mai bis Juni",s:"—"},
+{id:"scholle",n:"Scholle",l:"Pleuronectes platessa",k:"Meeresfische",g:"25–40 cm",h:"Sandiger Grund, Nord- und Ostsee",m:"Rechtsäugig, orange Punkte, glatte Haut",t:"Buttlöffel mit Wattwurm, langsam über Sand geschleppt",s:"Mindestmaß meist 25 cm"},
+{id:"flunder",n:"Flunder",l:"Platichthys flesus",k:"Meeresfische",g:"25–40 cm",h:"Küste und Flussmündungen, geht bis ins Süßwasser",m:"Raue Knochenhöcker entlang Seitenlinie und Flossenansatz",t:"Wattwurm auf Grund, auch vom Strand",s:"Mindestmaß meist 25 cm"},
+{id:"kliesche",n:"Kliesche",l:"Limanda limanda",k:"Meeresfische",g:"20–30 cm",h:"Sandgrund der Nord- und Ostsee",m:"Raue Haut, stark gebogene Seitenlinie über der Brustflosse",t:"Beifang beim Plattfischangeln",s:"—"},
+{id:"steinbutt",n:"Steinbutt",l:"Scophthalmus maximus",k:"Meeresfische",g:"30–60 cm",h:"Sand- und Mischgrund, Nord- und Ostsee",m:"Linksäugig, fast rund, knöcherne Höcker statt Schuppen",t:"Kleiner Köderfisch oder Gummifisch am Grund",s:"Hohes Mindestmaß, regional geschont"},
+{id:"glattbutt",n:"Glattbutt",l:"Scophthalmus rhombus",k:"Meeresfische",g:"30–50 cm",h:"Wie Steinbutt, oft flacher",m:"Linksäugig, aber glatte Haut ohne Höcker",t:"Wie beim Steinbutt",s:"—"},
+{id:"seezunge",n:"Seezunge",l:"Solea solea",k:"Meeresfische",g:"25–40 cm",h:"Weicher Grund der Nordsee, nachtaktiv",m:"Zungenförmig, kleines Maul seitlich unten",t:"Wattwurm nachts vom Strand",s:"Mindestmaß meist 24 cm"},
+{id:"wolfsbarsch",n:"Wolfsbarsch",l:"Dicentrarchus labrax",k:"Meeresfische",g:"40–70 cm",h:"Nordseeküste, Buhnen, Häfen, Brandung — im Sommer",m:"Silbrig, zwei Rückenflossen, scharfe Kiemendeckel",t:"Oberflächenköder in der Brandung bei auflaufendem Wasser",s:"Strenge Entnahmeregeln je nach Land und Saison"},
+{id:"meeraesche",n:"Meeräsche",l:"Chelon spp.",k:"Meeresfische",g:"40–60 cm",h:"Hafenbecken und Flussmündungen im Sommer",m:"Stumpfer Kopf, große Schuppen, weidet Aufwuchs ab",t:"Brotflocke an feinem Vorfach — extrem scheu und schwer zu überlisten",s:"—"},
+{id:"katfisch",n:"Katfisch / Seewolf",l:"Anarhichas lupus",k:"Meeresfische",g:"60–100 cm",h:"Steiniger Grund, Nordsee und Norwegen",m:"Hundeartiges Gebiss, aalartiger Körper",t:"Beim Abhaken größten Respekt vor dem Maul",s:"Rückläufige Bestände"},
+{id:"aalmutter",n:"Aalmutter",l:"Zoarces viviparus",k:"Meeresfische",g:"20–35 cm",h:"Flaches Küstenwasser der Ostsee, zwischen Steinen",m:"Aalartig, lebendgebärend, grünliche Gräten",t:"Beifang beim Brandungsangeln",s:"—"},
+{id:"knurrhahn",n:"Roter Knurrhahn",l:"Chelidonichthys lucerna",k:"Meeresfische",g:"25–45 cm",h:"Sandgrund der Nordsee",m:"Panzerkopf, flügelartige Brustflossen, „knurrt“ hörbar",t:"Beifang beim Grundangeln — vorsichtig anfassen, stachelig",s:"—"},
+{id:"butterfisch",n:"Butterfisch",l:"Pholis gunnellus",k:"Meeresfische",g:"15–20 cm",h:"Unter Steinen im Gezeitenbereich",m:"Bandförmig, Punktreihe an der Rückenflosse",t:"Eher Fund beim Steinewenden als Fang",s:"—"},
+{id:"petermaennchen",n:"Petermännchen",l:"Echiichthys vipera",k:"Meeresfische",g:"10–15 cm",h:"Eingegraben im Sand der Nordsee",m:"Schwarze erste Rückenflosse, oberständige Augen",t:"Niemals mit bloßer Hand anfassen",s:"GIFTIG: Stiche der Rückenstacheln sind extrem schmerzhaft — Wunde heiß baden und Arzt aufsuchen"},
+{id:"sandaal",n:"Sandaal / Tobiasfisch",l:"Ammodytes tobianus",k:"Meeresfische",g:"10–20 cm",h:"Gräbt sich in Sandbänken ein",m:"Schlank, silbrig, vorstehender Unterkiefer",t:"Wichtigster Futterfisch der Nordsee — top Köder",s:"—"}
+];
+
+
+const WIKI={hecht:"Hecht",zander:"Zander",barsch:"Flussbarsch",wels:"Europäischer Wels",
+aal:"Europäischer Aal",rapfen:"Rapfen",quappe:"Quappe",bachforelle:"Bachforelle",
+regenbogenforelle:"Regenbogenforelle",seeforelle:"Seeforelle",meerforelle:"Meerforelle",
+bachsaibling:"Bachsaibling",seesaibling:"Seesaibling",aesche:"Äsche",lachs:"Atlantischer Lachs",
+huchen:"Huchen",renke:"Renken",karpfen:"Karpfen",schleie:"Schleie",brachse:"Brachse",
+guester:"Güster",rotauge:"Rotauge",rotfeder:"Rotfeder",doebel:"Döbel",aland:"Aland (Fisch)",
+hasel:"Hasel (Fisch)",barbe:"Barbe",nase:"Nase (Fisch)",zaehrte:"Zährte",zope:"Zope",
+ukelei:"Ukelei",schneider:"Schneider (Fisch)",karausche:"Karausche",giebel:"Giebel (Fisch)",
+graskarpfen:"Graskarpfen",silberkarpfen:"Silberkarpfen",marmorkarpfen:"Marmorkarpfen",
+gruendling:"Gründling",bitterling:"Bitterling",moderlieschen:"Moderlieschen",elritze:"Elritze",
+steinbeisser:"Steinbeißer",schlammpeitzger:"Schlammpeitzger",schmerle:"Bachschmerle",
+groppe:"Groppe",stichling:"Dreistachliger Stichling",bachneunauge:"Bachneunauge",
+sonnenbarsch:"Gemeiner Sonnenbarsch",blaubandbaerbling:"Blaubandbärbling",
+zwergwels:"Brauner Zwergwels",grundel:"Schwarzmundgrundel",sterlet:"Sterlet",dorsch:"Dorsch",
+wittling:"Wittling",koehler:"Köhler (Fisch)",pollack:"Pollack",leng:"Leng",hering:"Hering",
+makrele:"Makrele",hornhecht:"Hornhecht",scholle:"Scholle (Fisch)",flunder:"Flunder",
+kliesche:"Kliesche",steinbutt:"Steinbutt",glattbutt:"Glattbutt",seezunge:"Gemeine Seezunge",
+wolfsbarsch:"Wolfsbarsch",meeraesche:"Meeräschen",katfisch:"Gestreifter Seewolf",
+aalmutter:"Aalmutter",knurrhahn:"Roter Knurrhahn",butterfisch:"Butterfisch",
+petermaennchen:"Petermännchen",sandaal:"Sandaale"};
+
+/* ---------- Schemazeichnungen (offline, kein Nachladen) ---------- */
+const SHAPES={
+pike:{body:"M6,52 Q46,28 104,30 Q148,33 168,50 Q148,69 104,72 Q46,76 6,52 Z",
+ fins:["M168,50 L198,28 L190,50 L198,74 Z","M118,31 Q140,12 158,32 Z","M122,71 Q142,88 158,70 Z","M62,66 Q74,82 86,66 Z"],eye:[28,46]},
+perch:{body:"M12,50 Q42,18 92,20 Q142,24 162,50 Q142,76 92,80 Q42,82 12,50 Z",
+ fins:["M162,50 L196,26 L188,50 L196,74 Z","M52,22 L60,6 L68,18 L78,4 L88,17 L100,5 L108,21 Z","M112,22 Q132,8 146,26 Z","M96,79 Q116,92 132,74 Z","M56,72 Q66,88 78,70 Z"],eye:[30,42]},
+salmo:{body:"M8,50 Q44,26 100,28 Q146,31 166,50 Q146,70 100,73 Q44,75 8,50 Z",
+ fins:["M166,50 L196,30 L190,50 L196,70 Z","M80,29 Q98,10 114,30 Z","M140,34 Q148,26 152,35 Z","M104,72 Q120,88 134,70 Z","M56,68 Q68,84 80,67 Z"],eye:[26,44]},
+cyprin:{body:"M10,50 Q46,22 100,24 Q146,28 164,50 Q146,73 100,76 Q46,79 10,50 Z",
+ fins:["M164,50 L196,28 L188,50 L196,73 Z","M78,25 Q98,8 116,28 Z","M108,75 Q124,90 138,72 Z","M58,70 Q70,86 82,68 Z"],eye:[28,44]},
+deep:{body:"M12,50 Q44,10 96,12 Q148,18 166,50 Q148,84 96,88 Q44,90 12,50 Z",
+ fins:["M166,50 L196,26 L190,50 L196,76 Z","M72,14 Q96,-2 120,20 Z","M104,87 Q124,98 140,78 Z","M52,74 Q64,90 76,72 Z"],eye:[30,40]},
+eel:{body:"M6,50 Q40,36 90,40 Q140,44 178,50 Q140,58 90,62 Q40,66 6,50 Z",
+ fins:["M178,50 L196,42 L196,58 Z","M70,41 Q120,30 172,48 Z","M76,61 Q124,74 172,53 Z"],eye:[22,47]},
+cat:{body:"M6,48 Q34,28 80,34 Q136,40 172,52 Q136,66 80,70 Q34,72 6,48 Z",
+ fins:["M172,52 L196,40 L194,52 L196,66 Z","M74,35 Q90,20 104,37 Z","M92,69 Q132,82 170,58 Z","M44,66 Q56,82 70,64 Z"],eye:[24,42]},
+flat:{body:"M20,50 Q46,10 100,10 Q158,12 178,50 Q158,88 100,90 Q46,90 20,50 Z",
+ fins:["M178,50 L196,34 L192,50 L196,66 Z","M34,26 Q100,-4 168,32 Q100,6 34,26 Z","M34,74 Q100,104 168,68 Q100,94 34,74 Z"],eye:[42,36]},
+cod:{body:"M8,50 Q42,24 98,26 Q146,30 166,50 Q146,72 98,75 Q42,77 8,50 Z",
+ fins:["M166,50 L196,30 L190,50 L196,70 Z","M50,27 Q64,10 78,28 Z","M92,27 Q106,12 118,29 Z","M130,32 Q142,20 150,34 Z","M100,74 Q114,90 126,72 Z","M52,70 Q64,86 76,68 Z"],eye:[26,42]},
+herring:{body:"M8,50 Q46,30 104,32 Q150,35 166,50 Q150,67 104,70 Q46,72 8,50 Z",
+ fins:["M166,50 L198,26 L186,50 L198,74 Z","M86,33 Q102,16 116,34 Z","M96,70 Q112,84 126,68 Z"],eye:[26,45]},
+mack:{body:"M6,50 Q46,30 106,32 Q146,35 160,50 Q146,66 106,69 Q46,71 6,50 Z",
+ fins:["M160,50 L196,24 L178,50 L196,76 Z","M66,33 Q84,16 98,34 Z","M124,36 L132,32 M138,38 L146,35","M92,69 Q106,84 120,67 Z"],eye:[24,45]},
+needle:{body:"M2,50 Q40,44 96,44 Q150,46 176,50 Q150,56 96,57 Q40,58 2,50 Z",
+ fins:["M176,50 L198,38 L192,50 L198,64 Z","M138,45 Q150,32 162,47 Z","M138,56 Q150,70 162,54 Z"],eye:[52,48]},
+goby:{body:"M10,50 Q34,26 74,30 Q130,36 166,50 Q130,66 74,70 Q34,74 10,50 Z",
+ fins:["M166,50 L192,36 L188,50 L192,64 Z","M62,31 Q80,14 96,33 Z","M108,37 Q126,24 140,40 Z","M92,69 Q110,82 126,66 Z","M46,68 Q58,86 74,66 Z"],eye:[28,40]},
+stur:{body:"M4,50 Q44,40 96,40 Q146,44 168,52 Q146,64 96,66 Q44,66 4,50 Z",
+ fins:["M168,52 L198,30 L186,54 L198,68 Z","M126,42 Q140,26 152,45 Z","M112,65 Q126,80 140,60 Z","M56,64 Q70,80 86,62 Z"],eye:[30,45]}
+};
+const SH={hecht:"pike",zander:"perch",barsch:"perch",wels:"cat",aal:"eel",rapfen:"cyprin",quappe:"cod",
+bachforelle:"salmo",regenbogenforelle:"salmo",seeforelle:"salmo",meerforelle:"salmo",bachsaibling:"salmo",
+seesaibling:"salmo",aesche:"salmo",lachs:"salmo",huchen:"salmo",renke:"salmo",
+karpfen:"deep",schleie:"cyprin",brachse:"deep",guester:"deep",rotauge:"cyprin",rotfeder:"cyprin",
+doebel:"cyprin",aland:"cyprin",hasel:"cyprin",barbe:"cyprin",nase:"cyprin",zaehrte:"cyprin",zope:"deep",
+ukelei:"herring",schneider:"herring",karausche:"deep",giebel:"deep",graskarpfen:"cyprin",
+silberkarpfen:"deep",marmorkarpfen:"deep",gruendling:"goby",bitterling:"deep",moderlieschen:"herring",
+elritze:"cyprin",steinbeisser:"eel",schlammpeitzger:"eel",schmerle:"goby",groppe:"goby",
+stichling:"herring",bachneunauge:"eel",sonnenbarsch:"deep",blaubandbaerbling:"cyprin",zwergwels:"cat",
+grundel:"goby",sterlet:"stur",dorsch:"cod",wittling:"cod",koehler:"cod",pollack:"cod",leng:"eel",
+hering:"herring",makrele:"mack",hornhecht:"needle",scholle:"flat",flunder:"flat",kliesche:"flat",
+steinbutt:"flat",glattbutt:"flat",seezunge:"flat",wolfsbarsch:"perch",meeraesche:"cyprin",
+katfisch:"eel",aalmutter:"eel",knurrhahn:"goby",butterfisch:"eel",petermaennchen:"goby",sandaal:"needle"};
+/* Rücken, Flanke, Bauch, Flossen, Zeichnung */
+const PAL={
+pike:["#2F4A2C","#7C9A4E","#E7E2C6","#5C7A3E","#D9D06B"],
+perch:["#2E4630","#83A050","#EDE6CC","#C4603F","#22331F"],
+salmo:["#3A4A55","#9FAFB4","#F0EBDC","#7E8C90","#C0442F"],
+cyprin:["#3D4A46","#A9B4A8","#F1ECDC","#B4A06A","#6E7A6E"],
+deep:["#4A4432","#B5A473","#F0E9D2","#8E7C4C","#6E6242"],
+eel:["#3A3B2E","#6E7358","#DCD9BE","#4E5240","#2E3026"],
+cat:["#2F3630","#6B6E52","#DCD6BA","#4A4F3C","#22261E"],
+flat:["#4A4034","#9C8760","#EFE9DA","#7C6B4A","#C88A3E"],
+cod:["#4C4A32","#A99C63","#EFE8D4","#7E7448","#5E5836"],
+herring:["#3D5566","#B9C7CE","#F3F0E6","#93A3AB","#6E828C"],
+mack:["#22384C","#8FB0C4","#F1EEE4","#5E7E94","#132635"],
+needle:["#2E5442","#8FC0A0","#EDEEE0","#5E8C72","#1E3A2E"],
+goby:["#3E3A30","#8A8068","#E6E0CE","#605A46","#2E2A22"],
+stur:["#3C4348","#8E979C","#E9E5D8","#666E72","#4E5458"]};
+const COL={
+hecht:["#33502E","#86A44E","#EBE6C8","#5E7C3E","#E3D96E"],
+zander:["#3F4A34","#A39A68","#EFE9D6","#7A7248","#2E3524"],
+barsch:["#2C4A2E","#8AA84E","#EFE7C8","#C4603F","#1E3320"],
+aal:["#31382C","#5E6448","#D8D4B6","#454B38","#262A20"],
+karpfen:["#4E4026","#B39154","#F0E4C6","#8A6E3C","#6E5A32"],
+schleie:["#2C3C24","#6E8446","#DCE0B8","#4E6032","#3A4A28"],
+bachforelle:["#3E4A2E","#B0A468","#F2ECD6","#8E8248","#C4442F"],
+regenbogenforelle:["#4A5560","#B6BEC2","#F3EFE4","#8E979C","#C46A8E"],
+meerforelle:["#46586A","#CBD6DC","#F6F3EA","#9AA8B0","#5E6E7A"],
+lachs:["#46586A","#C6D2D8","#F6F3EA","#96A4AC","#5E6E7A"],
+aesche:["#4A5866","#AEB8BE","#F0EDE2","#7E8C94","#7A6EA8"],
+hornhecht:["#2E5A44","#93C6A4","#EEF0E2","#5E9078","#1E3E30"],
+makrele:["#22384C","#93B4C6","#F2EFE5","#5E7E94","#0F2231"],
+hering:["#3D5566","#BECBD2","#F5F2E8","#93A3AB","#6E828C"],
+dorsch:["#5A5230","#B8A660","#F0E9D2","#8A7C46","#6E6438"],
+scholle:["#4A4230","#9E8B5E","#EFE9DA","#7C6B4A","#D98A2E"],
+flunder:["#463E30","#8E7E58","#EBE5D6","#6E6044","#3A342A"],
+steinbutt:["#40392E","#8A7E62","#E8E2D4","#665C46","#2E2A22"],
+sonnenbarsch:["#2E4A44","#C4A44E","#F0E2C0","#C4603F","#3E6E8A"],
+wolfsbarsch:["#46545E","#C0C8CC","#F4F1E8","#8E979C","#66707A"],
+petermaennchen:["#5E5236","#B8A470","#EFE8D6","#8A7A50","#1E1E1E"],
+katfisch:["#3E4448","#7E848A","#DCDCD4","#5A6064","#2E3236"],
+wels:["#2F3630","#6E7154","#DED8BC","#4A4F3C","#22261E"],
+zwergwels:["#33302A","#6A6250","#DAD4C0","#4A463A","#26221C"],
+sterlet:["#3C4348","#949CA0","#EAE6DA","#666E72","#B8BCC0"]};
+const MK={pike:"blotch",perch:"bars",salmo:"spots",cod:"marble",flat:"dots",goby:"marble",
+mack:"stripes",cyprin:"none",deep:"none",eel:"none",cat:"marble",herring:"none",needle:"none",stur:"scute"};
+const MKO={barsch:"bars",zander:"bars",bachforelle:"spots",regenbogenforelle:"spots",
+seeforelle:"spots",bachsaibling:"spots",seesaibling:"spots",scholle:"orange",hecht:"blotch",
+sonnenbarsch:"dots",makrele:"stripes",hornhecht:"none",dorsch:"marble",wels:"marble"};
+function rnd(seed){let x=0;for(const ch of seed)x=(x*31+ch.charCodeAt(0))%99991;
+  return ()=>{x=(x*1103515245+12345)%2147483648;return x/2147483648;}}
+function marks(f,c){
+  const kind=MKO[f.id]||MK[SH[f.id]||"cyprin"],r=rnd(f.id);let o="";
+  if(kind==="spots"||kind==="dots"||kind==="orange"){
+    const n=kind==="dots"?26:16;
+    for(let i=0;i<n;i++){const x=18+r()*150,y=22+r()*52,rad=kind==="dots"?1.6:2.6;
+      o+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rad}" fill="${kind==="orange"?"#E08A2E":c[4]}" opacity=".8"/>`;}
+  } else if(kind==="bars"){
+    for(let i=0;i<7;i++){const x=26+i*20;
+      o+=`<path d="M${x},10 q6,40 -2,80 l9,0 q8,-40 2,-80 Z" fill="${c[4]}" opacity=".55"/>`;}
+  } else if(kind==="stripes"){
+    for(let i=0;i<8;i++){const x=18+i*17;
+      o+=`<path d="M${x},18 q10,10 2,22 l7,0 q8,-12 -2,-22 Z" fill="${c[4]}" opacity=".7"/>`;}
+  } else if(kind==="blotch"){
+    for(let i=0;i<22;i++){const x=20+r()*140,y=26+r()*44;
+      o+=`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(3+r()*3).toFixed(1)}" ry="2.2" fill="${c[4]}" opacity=".55"/>`;}
+  } else if(kind==="marble"){
+    for(let i=0;i<20;i++){const x=16+r()*150,y=24+r()*46;
+      o+=`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(4+r()*5).toFixed(1)}" ry="${(2+r()*3).toFixed(1)}" fill="${c[0]}" opacity=".38"/>`;}
+  } else if(kind==="scute"){
+    for(let i=0;i<9;i++){const x=22+i*16;
+      o+=`<path d="M${x},40 l6,-4 l6,4 l-6,4 Z" fill="${c[4]}" opacity=".7"/>`;}
+  }
+  o+=`<path d="M14,50 Q90,46 180,50" stroke="${c[0]}" stroke-opacity=".35" stroke-width="1.6" fill="none"/>`;
+  return o;
+}
+function fishSVG(f){
+  const key=SH[f.id]||"cyprin",s=SHAPES[key],c=COL[f.id]||PAL[key],u=f.id;
+  return `<svg viewBox="0 0 200 100" width="100%" role="img" aria-label="Schemazeichnung ${f.n}"
+    style="display:block;aspect-ratio:2/1;background:#0F2320">
+    <defs><clipPath id="cp_${u}"><path d="${s.body}"/></clipPath>
+      <linearGradient id="gr_${u}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="${c[0]}"/><stop offset=".5" stop-color="${c[1]}"/>
+        <stop offset="1" stop-color="${c[2]}"/></linearGradient></defs>
+    ${s.fins.map(p=>`<path d="${p}" fill="${c[3]}" stroke="${c[3]}" stroke-width="1.4" opacity=".9"/>`).join("")}
+    <path d="${s.body}" fill="url(#gr_${u})"/>
+    <g clip-path="url(#cp_${u})">${marks(f,c)}</g>
+    <circle cx="${s.eye[0]}" cy="${s.eye[1]}" r="3.6" fill="#F2EEE4" opacity=".9"/>
+    <circle cx="${s.eye[0]}" cy="${s.eye[1]}" r="2.1" fill="#0B1817"/>
+  </svg>`;
+}
+
+const refCache={};
+function wikiUrl(f){return "https://de.wikipedia.org/wiki/"+encodeURIComponent(WIKI[f.id]||f.n)}
+async function loadRef(f){
+  const paint=(src)=>{
+    if(!cur||cur.id!==f.id)return;
+    const b=document.getElementById("refbox"); if(!b)return;
+    b.innerHTML=(src?`<img src="${src}" alt="Beispielfoto ${f.n}" onerror="this.remove()">`:fishSVG(f))
+      +`<figcaption>${src?"Beispielfoto · ":"Schemazeichnung · "}<a href="${wikiUrl(f)}" target="_blank" rel="noopener">Fotos bei Wikipedia</a></figcaption>`;
+  };
+  paint(f.id in refCache?refCache[f.id]:null);
+  if(f.id in refCache)return;
+  let src=null;
+  try{const c=await store.get("fangbuch:ref:"+f.id); if(c&&c.value) src=c.value;}catch(e){}
+  if(!src){
+    try{
+      const u="https://de.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1"
+        +"&prop=pageimages&piprop=thumbnail&pithumbsize=640&titles="+encodeURIComponent(WIKI[f.id]||f.n);
+      const ctl=new AbortController(); setTimeout(()=>ctl.abort(),4000);
+      const j=await (await fetch(u,{signal:ctl.signal})).json();
+      const pg=Object.values(j.query.pages)[0];
+      src=pg&&pg.thumbnail?pg.thumbnail.source:null;
+      if(src){try{await store.set("fangbuch:ref:"+f.id,src);}catch(e){}}
+    }catch(e){src=null;}
+  }
+  refCache[f.id]=src;
+  if(src)await new Promise(res=>{const im=new Image();im.onload=()=>res();im.onerror=()=>{refCache[f.id]=src=null;res();};im.src=src;});
+  paint(src);
+}
+
+/* Speicher: in Claude die App-Ablage, als eigene Datei der Browser-Speicher */
+const store=(window.storage&&window.storage.get)?window.storage:{
+  get:async k=>{const v=localStorage.getItem(k); if(v===null) throw new Error("leer"); return{key:k,value:v};},
+  set:async(k,v)=>{localStorage.setItem(k,v);return{key:k,value:v};},
+  delete:async k=>{localStorage.removeItem(k);return{key:k,deleted:true};},
+  list:async(p="")=>({keys:Object.keys(localStorage).filter(k=>k.indexOf(p)===0)})
+};
+const STANDALONE=!(window.storage&&window.storage.get);
+
+const KEY="fangbuch:log:v2",OLD="fangbuch:log:v1";
+const $=s=>document.querySelector(s);
+let log={},photos={},filterK="Alle",onlyOpen=false,onlyDone=false;
+
+(async function init(){
+  render();
+  try{
+    const r=await store.get(KEY);
+    if(r&&r.value) log=JSON.parse(r.value);
+  }catch(e){}
+  if(!Object.keys(log).length){
+    try{
+      const o=await store.get(OLD);
+      if(o&&o.value){
+        const old=JSON.parse(o.value);
+        for(const id in old) log[id]=[{eid:id+"_1",...old[id]}];
+        await saveLog();
+      }
+    }catch(e){}
+  }
+  render();
+  try{
+    const l=await store.list("fangbuch:foto:");
+    for(const k of (l?.keys||[])){
+      try{const p=await store.get(k); if(p?.value){photos[k.slice(14)]=p.value; render();}}catch(e){}
+    }
+  }catch(e){}
+})();
+async function saveLog(){
+  try{await store.set(KEY,JSON.stringify(log));}catch(e){toast("Speichern fehlgeschlagen");}
+}
+const entries=id=>log[id]||[];
+const photoOf=e=>photos[e.eid]||photos[e.eid.split("_")[0]];
+
+const CATS=["Alle",...new Set(FISH.map(f=>f.k))];
+$("#chips").innerHTML=CATS.map(c=>`<button class="chip" data-c="${c}" aria-pressed="${c==='Alle'}">${c}</button>`).join("")
+  +`<button class="chip" id="fOpen" aria-pressed="false">Noch offen</button>`
+  +`<button class="chip" id="fDone" aria-pressed="false">Gefangen</button>`;
+$("#chips").addEventListener("click",e=>{
+  const b=e.target.closest(".chip"); if(!b)return;
+  if(b.id==="fOpen"){onlyOpen=!onlyOpen;onlyDone=false;}
+  else if(b.id==="fDone"){onlyDone=!onlyDone;onlyOpen=false;}
+  else filterK=b.dataset.c;
+  document.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",
+    c.id==="fOpen"?onlyOpen: c.id==="fDone"?onlyDone : c.dataset.c===filterK));
+  render();
+});
+$("#q").addEventListener("input",render);
+
+function tag(f){
+  if(/GIFTIG/.test(f.s))return{t:"giftig",c:"badge tox"};
+  if(/streng geschützt/i.test(f.s))return{t:"streng geschützt",c:"badge"};
+  if(/geschützt|geschont/i.test(f.s))return{t:"geschützt",c:"badge"};
+  if(/gefährdet/i.test(f.s))return{t:"gefährdet",c:"badge"};
+  return null;
+}
+function best(list){
+  const n=list.map(e=>parseFloat(e.len)).filter(v=>!isNaN(v));
+  return n.length?Math.max(...n):null;
+}
+function fmt(d){const p=(d||"").split("-");return p.length===3?`${p[2]}.${p[1]}.${p[0].slice(2)}`:d||""}
+
+function render(){
+  const q=$("#q").value.trim().toLowerCase();
+  const list=FISH.filter(f=>{
+    if(filterK!=="Alle"&&f.k!==filterK)return false;
+    if(onlyOpen&&entries(f.id).length)return false;
+    if(onlyDone&&!entries(f.id).length)return false;
+    if(q&&!(f.n+" "+f.l+" "+f.k).toLowerCase().includes(q))return false;
+    return true;
+  });
+  const done=FISH.filter(f=>entries(f.id).length).length;
+  const total=FISH.reduce((s,f)=>s+entries(f.id).length,0);
+  $("#count").textContent=done+"/"+FISH.length;
+  const pct=Math.round(done/FISH.length*100);
+  $("#pct").textContent=done?`Arten · ${pct} % der Liste · ${total} Fänge insgesamt`:"Noch kein Fisch eingetragen";
+  $("#waterFill").style.height=pct+"%";
+
+  $("#grid").innerHTML = list.length? list.map(f=>{
+    const es=entries(f.id), b=tag(f);
+    const newest=es.length?es[es.length-1]:null;
+    const ph=newest?photoOf(newest):null;
+    const pb=best(es);
+    return `<button class="card ${es.length?'done':''}" data-id="${f.id}" style="--c:${COLORS[f.k]}">
+      ${es.length>1?`<span class="count">${es.length}×</span>`:''}
+      <span class="grp">${f.k}</span>
+      <span class="nm">${f.n}</span>
+      <span class="lt">${f.l}</span>
+      ${ph?`<img class="thumb" src="${ph}" alt="Eigener Fang: ${f.n}">`:''}
+      <span class="foot">
+        <span class="mt">${es.length?`${pb?'PB '+pb+' cm':'gefangen'}<br>${fmt(newest.date)}`:f.g}</span>
+        ${b?`<span class="${b.c}">${b.t}</span>`:''}
+      </span>
+    </button>`;
+  }).join("") : `<p class="empty">Keine Art passt zu diesem Filter.</p>`;
+}
+$("#grid").addEventListener("click",e=>{
+  const c=e.target.closest(".card"); if(c) open(c.dataset.id);
+});
+
+/* ---------- Detailkarte ---------- */
+let cur=null,newPhoto=null,editing=null,formOpen=false;
+
+function open(id,keepForm){
+  cur=FISH.find(f=>f.id===id);
+  if(!keepForm){newPhoto=null;editing=null;formOpen=!entries(id).length;}
+  draw(); $("#dlg").open||$("#dlg").showModal();
+}
+
+function draw(){
+  const f=cur, es=entries(f.id), b=tag(f);
+  const listHtml=es.map((e,i)=>{
+    const ph=photoOf(e);
+    return `<div class="catch">
+      <div class="top">
+        <span class="size">${e.len?e.len+" cm":"Fang "+(i+1)}${e.wgt?" · "+e.wgt+" kg":""}</span>
+        <span class="when">${fmt(e.date)}</span>
+      </div>
+      ${e.spot?`<div class="where">${esc(e.spot)}</div>`:""}
+      ${e.note?`<div class="nte">${esc(e.note)}</div>`:""}
+      ${ph?`<img src="${ph}" alt="Fang ${i+1}: ${f.n}">`:""}
+      <div class="acts">
+        <button data-edit="${e.eid}">Bearbeiten</button>
+        <button class="rm" data-del="${e.eid}">Löschen</button>
+      </div>
+    </div>`;
+  }).join("");
+
+  const e=editing?es.find(x=>x.eid===editing)||{}:{};
+  const prev=editing?photoOf(e)||"":"";
+  const form=formOpen?`
+    <p class="sec">${editing?"Fang bearbeiten":"Neuer Fang"}</p>
+    <div class="row">
+      <div class="field"><label for="len">Länge in cm</label><input id="len" type="number" inputmode="decimal" value="${e.len||""}"></div>
+      <div class="field"><label for="wgt">Gewicht in kg</label><input id="wgt" type="number" inputmode="decimal" step="0.01" value="${e.wgt||""}"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label for="date">Datum</label><input id="date" type="date" value="${e.date||new Date().toISOString().slice(0,10)}"></div>
+      <div class="field"><label for="spot">Gewässer</label><input id="spot" type="text" value="${e.spot?esc(e.spot):""}"></div>
+    </div>
+    <div class="field"><label for="note">Notiz — Köder, Wetter, Uhrzeit</label><textarea id="note" rows="2">${e.note?esc(e.note):""}</textarea></div>
+    <div class="field"><label for="pic">Foto</label>
+      <input id="pic" type="file" accept="image/*">
+      <p class="hint">Wird verkleinert im Fangbuch gespeichert.</p>
+      <img id="preview" src="${prev}" alt="" style="display:${prev?"block":"none"}">
+    </div>
+    <div class="btns">
+      <button class="primary" id="save">${editing?"Änderungen sichern":"Fang eintragen"}</button>
+      <button class="ghost" id="cancel">Abbrechen</button>
+    </div>`
+   :`<button class="wide" id="add">+ Weiteren ${f.n} eintragen</button>`;
+
+  $("#sheet").style.setProperty("--c",COLORS[f.k]);
+  $("#sheet").innerHTML=`
+    <p class="grp">${f.k}</p>
+    <h2>${f.n}</h2><p class="lat">${f.l}</p>
+    <figure class="ref" id="refbox"></figure>
+    <ul class="facts">
+      <li><b>Typische Größe</b><span>${f.g}</span></li>
+      <li><b>Wo er steht</b><span>${f.h}</span></li>
+      <li><b>Woran du ihn erkennst</b><span>${f.m}</span></li>
+      <li><b>Fangtipp</b><span>${f.t}</span></li>
+    </ul>
+    ${f.s!=="—"?`<p class="warn">${b?"<b>"+b.t.toUpperCase()+"</b> — ":""}${f.s}</p>`:""}
+    ${es.length?`<p class="sec">Deine Fänge — ${es.length}</p>${listHtml}`:""}
+    ${form}
+    <div class="btns"><button class="ghost" id="close">Schließen</button></div>`;
+
+  loadRef(f);
+  $("#close").onclick=()=>$("#dlg").close();
+  if($("#add"))$("#add").onclick=()=>{formOpen=true;editing=null;newPhoto=null;draw();
+    $("#sheet").scrollTop=$("#sheet").scrollHeight;};
+  if($("#cancel"))$("#cancel").onclick=()=>{formOpen=!entries(f.id).length;editing=null;newPhoto=null;draw();};
+  if($("#save"))$("#save").onclick=save;
+  if($("#pic"))$("#pic").onchange=shrink;
+  $("#sheet").querySelectorAll("[data-edit]").forEach(btn=>btn.onclick=()=>{
+    editing=btn.dataset.edit;formOpen=true;newPhoto=null;draw();});
+  $("#sheet").querySelectorAll("[data-del]").forEach(btn=>btn.onclick=()=>del(btn.dataset.del));
+}
+function esc(s){return String(s).replace(/[<>&"]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"}[c]))}
+
+function shrink(ev){
+  const f=ev.target.files[0]; if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{
+    const img=new Image();
+    img.onload=()=>{
+      const max=900, sc=Math.min(1,max/Math.max(img.width,img.height));
+      const cv=document.createElement("canvas");
+      cv.width=img.width*sc; cv.height=img.height*sc;
+      cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+      newPhoto=cv.toDataURL("image/jpeg",0.72);
+      const p=$("#preview"); p.src=newPhoto; p.style.display="block";
+    };
+    img.src=rd.result;
+  };
+  rd.readAsDataURL(f);
+}
+
+async function save(){
+  const id=cur.id, es=entries(id).slice();
+  const data={len:$("#len").value,wgt:$("#wgt").value,date:$("#date").value,
+              spot:$("#spot").value,note:$("#note").value};
+  let eid=editing;
+  if(eid){const i=es.findIndex(x=>x.eid===eid); es[i]={...es[i],...data};}
+  else{eid=id+"_"+Date.now().toString(36); es.push({eid,...data});}
+  es.sort((a,b)=>(a.date||"").localeCompare(b.date||""));
+  log[id]=es; await saveLog();
+  if(newPhoto){
+    photos[eid]=newPhoto;
+    try{await store.set("fangbuch:foto:"+eid,newPhoto);}
+    catch(e){toast("Foto zu groß — Eintrag ohne Bild gesichert");}
+  }
+  const wasEdit=!!editing;
+  editing=null; formOpen=false; newPhoto=null;
+  render(); draw(); toast(wasEdit?"Fang aktualisiert":cur.n+" eingetragen");
+}
+
+async function del(eid){
+  const id=cur.id;
+  log[id]=entries(id).filter(e=>e.eid!==eid);
+  if(!log[id].length) delete log[id];
+  delete photos[eid];
+  await saveLog();
+  try{await store.delete("fangbuch:foto:"+eid);}catch(e){}
+  formOpen=!entries(id).length; editing=null;
+  render(); draw(); toast("Fang gelöscht");
+}
+
+$("#dlg").addEventListener("click",e=>{if(e.target===$("#dlg"))$("#dlg").close()});
+
+$("#exportBtn").onclick=()=>{
+  const data=[];
+  FISH.forEach(f=>entries(f.id).forEach(e=>data.push({art:f.n,wiss:f.l,gruppe:f.k,
+    laenge_cm:e.len,gewicht_kg:e.wgt,datum:e.date,gewaesser:e.spot,notiz:e.note})));
+  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+  const a=document.createElement("a"); a.href=url; a.download="fangbuch.json"; a.click();
+  URL.revokeObjectURL(url);
+};
+
+document.getElementById("modeNote").textContent = STANDALONE
+  ? "Eigenständiger Modus: Beispielfotos werden von Wikipedia geladen, Einträge speichert dieser Browser."
+  : "Vorschau im Chat: Beispielfotos können hier nicht geladen werden, du siehst die Schemazeichnung. Lade die Datei herunter und öffne sie in Safari — dann kommen die Fotos.";
+function toast(t){const el=$("#toast");el.textContent=t;el.classList.add("show");
+  setTimeout(()=>el.classList.remove("show"),1900);}
+</script>
+</body>
+</html>
